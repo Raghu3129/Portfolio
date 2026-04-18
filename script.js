@@ -1,0 +1,332 @@
+/* ==========================================
+   RAGHUVEER PORTFOLIO — SCRIPT.JS
+   ========================================== */
+
+/* ===== LOADER ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  document.body.classList.add('loading');
+  const loader = document.getElementById('loader');
+
+  setTimeout(() => {
+    loader.classList.add('hidden');
+    document.body.classList.remove('loading');
+    initRevealOnLoad();
+  }, 2000);
+});
+
+function initRevealOnLoad() {
+  // Trigger hero reveals immediately
+  document.querySelectorAll('#hero .reveal-up, #hero .reveal-left, #hero .reveal-right')
+    .forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), i * 80);
+    });
+}
+
+/* ===== NAVBAR SCROLL ===== */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 50);
+}, { passive: true });
+
+/* ===== HAMBURGER MENU ===== */
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobileMenu');
+
+hamburger.addEventListener('click', () => {
+  hamburger.classList.toggle('open');
+  mobileMenu.classList.toggle('open');
+});
+
+document.querySelectorAll('.mobile-link').forEach(link => {
+  link.addEventListener('click', () => {
+    hamburger.classList.remove('open');
+    mobileMenu.classList.remove('open');
+  });
+});
+
+/* ===== SMOOTH SCROLL ===== */
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', e => {
+    const target = document.querySelector(anchor.getAttribute('href'));
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+/* ===== TYPING ANIMATION ===== */
+const phrases = [
+  'Transforming Data into Actionable Insights',
+  'Finding Stories Hidden in Numbers',
+  'Building Data-Driven Solutions',
+  'Turning Complexity into Clarity'
+];
+let phraseIndex = 0;
+let charIndex = 0;
+let isDeleting = false;
+const typingEl = document.getElementById('typingText');
+
+function type() {
+  if (!typingEl) return;
+  const current = phrases[phraseIndex];
+  const speed = isDeleting ? 40 : 70;
+
+  if (!isDeleting) {
+    typingEl.textContent = current.substring(0, charIndex + 1);
+    charIndex++;
+    if (charIndex === current.length) {
+      isDeleting = true;
+      setTimeout(type, 2200);
+      return;
+    }
+  } else {
+    typingEl.textContent = current.substring(0, charIndex - 1);
+    charIndex--;
+    if (charIndex === 0) {
+      isDeleting = false;
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+    }
+  }
+  setTimeout(type, speed);
+}
+setTimeout(type, 2400); // start after loader
+
+/* ===== PARTICLE CANVAS ===== */
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas ? canvas.getContext('2d') : null;
+let particles = [];
+let animFrame;
+
+function resizeCanvas() {
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+}
+
+function createParticle() {
+  return {
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    size: Math.random() * 1.5 + 0.5,
+    alpha: Math.random() * 0.5 + 0.1
+  };
+}
+
+function initParticles() {
+  if (!canvas) return;
+  particles = [];
+  const count = Math.floor((canvas.width * canvas.height) / 12000);
+  for (let i = 0; i < Math.min(count, 80); i++) {
+    particles.push(createParticle());
+  }
+}
+
+function drawParticles() {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(201, 168, 76, ${p.alpha})`;
+    ctx.fill();
+
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+  });
+
+  // Draw connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 120) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(201, 168, 76, ${0.08 * (1 - dist / 120)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  animFrame = requestAnimationFrame(drawParticles);
+}
+
+if (canvas) {
+  resizeCanvas();
+  initParticles();
+  drawParticles();
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    initParticles();
+  }, { passive: true });
+}
+
+/* ===== INTERSECTION OBSERVER — REVEAL ===== */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      // Animate skill bars when visible
+      if (entry.target.classList.contains('skill-category')) {
+        entry.target.querySelectorAll('.skill-fill').forEach(bar => {
+          const width = bar.dataset.width;
+          setTimeout(() => { bar.style.width = width + '%'; }, 100);
+        });
+      }
+    }
+  });
+}, {
+  threshold: 0.1,
+  rootMargin: '0px 0px -60px 0px'
+});
+
+document.querySelectorAll('.reveal-up, .reveal-left, .reveal-right').forEach(el => {
+  // Don't observe hero elements — handled by loader callback
+  if (!el.closest('#hero')) {
+    revealObserver.observe(el);
+  }
+});
+
+// Observe skill categories specifically for bar animation
+document.querySelectorAll('.skill-category').forEach(el => {
+  revealObserver.observe(el);
+});
+
+/* ===== PARALLAX HERO ===== */
+window.addEventListener('scroll', () => {
+  const hero = document.getElementById('hero');
+  if (!hero) return;
+  const scrollY = window.scrollY;
+  const heroGrid = hero.querySelector('.hero-grid');
+  if (heroGrid && scrollY < window.innerHeight) {
+    heroGrid.style.transform = `translateY(${scrollY * 0.25}px)`;
+  }
+}, { passive: true });
+
+/* ===== CONTACT FORM VALIDATION ===== */
+const form = document.getElementById('contactForm');
+
+function setError(id, msg) {
+  const el = document.getElementById(id + 'Error');
+  const input = document.getElementById(id);
+  if (el) el.textContent = msg;
+  if (input) input.classList.toggle('error', !!msg);
+}
+
+function clearErrors() {
+  ['name', 'email', 'subject', 'message'].forEach(f => setError(f, ''));
+}
+
+function validateForm() {
+  let valid = true;
+  clearErrors();
+
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const subject = document.getElementById('subject').value.trim();
+  const message = document.getElementById('message').value.trim();
+
+  if (!name || name.length < 2) {
+    setError('name', 'Please enter your full name (min 2 characters).');
+    valid = false;
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setError('email', 'Please enter a valid email address.');
+    valid = false;
+  }
+  if (!subject || subject.length < 3) {
+    setError('subject', 'Please enter a subject (min 3 characters).');
+    valid = false;
+  }
+  if (!message || message.length < 10) {
+    setError('message', 'Message must be at least 10 characters.');
+    valid = false;
+  }
+
+  return valid;
+}
+
+if (form) {
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+
+    const btn = document.getElementById('submitBtn');
+    const btnText = btn.querySelector('.btn-text');
+    const btnSending = btn.querySelector('.btn-sending');
+    const successMsg = document.getElementById('formSuccess');
+
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    btnSending.style.display = 'inline';
+
+    // Simulate async send (replace with real API call if needed)
+    setTimeout(() => {
+      btn.disabled = false;
+      btnText.style.display = 'inline';
+      btnSending.style.display = 'none';
+      successMsg.classList.add('show');
+      form.reset();
+      clearErrors();
+      setTimeout(() => successMsg.classList.remove('show'), 5000);
+    }, 1600);
+  });
+
+  // Live validation on blur
+  ['name', 'email', 'subject', 'message'].forEach(fieldId => {
+    const el = document.getElementById(fieldId);
+    if (el) {
+      el.addEventListener('blur', () => {
+        // validate only changed fields
+        const v = el.value.trim();
+        if (fieldId === 'name' && v && v.length < 2) setError('name', 'Min 2 characters.');
+        else if (fieldId === 'name' && v) setError('name', '');
+        if (fieldId === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) setError('email', 'Invalid email.');
+        else if (fieldId === 'email' && v) setError('email', '');
+        if (fieldId === 'message' && v && v.length < 10) setError('message', 'Min 10 characters.');
+        else if (fieldId === 'message' && v) setError('message', '');
+      });
+    }
+  });
+}
+
+/* ===== ACTIVE NAV LINK ON SCROLL ===== */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.getAttribute('id');
+      navLinks.forEach(link => {
+        link.classList.toggle('active-nav', link.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.4 });
+
+sections.forEach(s => sectionObserver.observe(s));
+
+/* ===== CARD TILT EFFECT (Projects) ===== */
+document.querySelectorAll('.project-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `translateY(-6px) rotateX(${-y * 5}deg) rotateY(${x * 5}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
