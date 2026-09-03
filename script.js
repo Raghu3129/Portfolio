@@ -214,12 +214,13 @@ window.addEventListener('scroll', () => {
   }
 }, { passive: true });
 
-/* ===== CONTACT FORM VALIDATION ===== */
+/* ===== CONTACT FORM VALIDATION & EMAIL SUBMISSION ===== */
 const form = document.getElementById('contactForm');
 
 function setError(id, msg) {
   const el = document.getElementById(id + 'Error');
   const input = document.getElementById(id);
+
   if (el) el.textContent = msg;
   if (input) input.classList.toggle('error', !!msg);
 }
@@ -241,14 +242,17 @@ function validateForm() {
     setError('name', 'Please enter your full name (min 2 characters).');
     valid = false;
   }
+
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     setError('email', 'Please enter a valid email address.');
     valid = false;
   }
+
   if (!subject || subject.length < 3) {
     setError('subject', 'Please enter a subject (min 3 characters).');
     valid = false;
   }
+
   if (!message || message.length < 10) {
     setError('message', 'Message must be at least 10 characters.');
     valid = false;
@@ -258,8 +262,9 @@ function validateForm() {
 }
 
 if (form) {
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+
     if (!validateForm()) return;
 
     const btn = document.getElementById('submitBtn');
@@ -271,34 +276,122 @@ if (form) {
     btnText.style.display = 'none';
     btnSending.style.display = 'inline';
 
-    // Simulate async send (replace with real API call if needed)
-    setTimeout(() => {
+    const formData = new FormData();
+
+    formData.append('name', document.getElementById('name').value.trim());
+    formData.append('email', document.getElementById('email').value.trim());
+    formData.append('subject', document.getElementById('subject').value.trim());
+    formData.append('message', document.getElementById('message').value.trim());
+
+    formData.append('_subject', 'New Portfolio Contact Message');
+    formData.append('_template', 'table');
+    formData.append('_captcha', 'false');
+
+    try {
+      const response = await fetch(
+        'https://formsubmit.co/ajax/raghuveer3129@gmail.com',
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json'
+          },
+          body: formData
+        }
+      );
+
+      const result = await response.json();
+
+      if (response.ok && result.success === 'true') {
+        successMsg.textContent =
+          "✓ Message sent successfully! I'll get back to you soon.";
+
+        successMsg.classList.add('show');
+
+        form.reset();
+        clearErrors();
+
+        setTimeout(() => {
+          successMsg.classList.remove('show');
+        }, 5000);
+
+      } else {
+        throw new Error('Failed to send message');
+      }
+
+    } catch (error) {
+
+      successMsg.textContent =
+        '✗ Something went wrong. Please try again or contact me via email.';
+
+      successMsg.classList.add('show');
+
+      setTimeout(() => {
+        successMsg.classList.remove('show');
+      }, 5000);
+
+    } finally {
+
       btn.disabled = false;
       btnText.style.display = 'inline';
       btnSending.style.display = 'none';
-      successMsg.classList.add('show');
-      form.reset();
-      clearErrors();
-      setTimeout(() => successMsg.classList.remove('show'), 5000);
-    }, 1600);
-  });
 
-  // Live validation on blur
-  ['name', 'email', 'subject', 'message'].forEach(fieldId => {
-    const el = document.getElementById(fieldId);
-    if (el) {
-      el.addEventListener('blur', () => {
-        // validate only changed fields
-        const v = el.value.trim();
-        if (fieldId === 'name' && v && v.length < 2) setError('name', 'Min 2 characters.');
-        else if (fieldId === 'name' && v) setError('name', '');
-        if (fieldId === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) setError('email', 'Invalid email.');
-        else if (fieldId === 'email' && v) setError('email', '');
-        if (fieldId === 'message' && v && v.length < 10) setError('message', 'Min 10 characters.');
-        else if (fieldId === 'message' && v) setError('message', '');
-      });
     }
   });
+
+  /* ===== LIVE VALIDATION ===== */
+
+  ['name', 'email', 'subject', 'message'].forEach(fieldId => {
+
+    const el = document.getElementById(fieldId);
+
+    if (el) {
+
+      el.addEventListener('blur', () => {
+
+        const v = el.value.trim();
+
+        if (fieldId === 'name' && v && v.length < 2) {
+          setError('name', 'Min 2 characters.');
+        }
+
+        else if (fieldId === 'name' && v) {
+          setError('name', '');
+        }
+
+        if (
+          fieldId === 'email' &&
+          v &&
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+        ) {
+          setError('email', 'Invalid email.');
+        }
+
+        else if (fieldId === 'email' && v) {
+          setError('email', '');
+        }
+
+        if (fieldId === 'subject' && v && v.length < 3) {
+          setError('subject', 'Min 3 characters.');
+        }
+
+        else if (fieldId === 'subject' && v) {
+          setError('subject', '');
+        }
+
+        if (fieldId === 'message' && v && v.length < 10) {
+          setError('message', 'Min 10 characters.');
+        }
+
+        else if (fieldId === 'message' && v) {
+          setError('message', '');
+        }
+
+      });
+
+    }
+
+  });
+
 }
 
 /* ===== ACTIVE NAV LINK ON SCROLL ===== */
